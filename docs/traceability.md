@@ -26,3 +26,12 @@ Statuses: `NOT STARTED`, `PARTIAL`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LE
 | FR-SRH-009 | Allowed page sizes 10/25/50, page normalization, stable StartDateTime-then-Id order | 3 page-size cases, 4 page-normalization cases, zero-result case | **VERIFIED FOR LESSON SLICE** | |
 | NFR-USA (feedback) | `ErrorPageViewModel`, `Views/Shared/BadRequest.cshtml` (HTTP 400 with explanation) | 3 invalid-size controller cases + 3 HTTP cases (`EventsHttpTests`) | **VERIFIED FOR LESSON SLICE** | |
 | NFR-ACC-001–003 | Labelled GET form, named pagination `<nav>`, responsive CSS | Keyboard and narrow-viewport browser check | **IMPLEMENTED—UNVERIFIED** | Record the browser observation |
+
+## Lesson 4 — Identity, Authentication, Roles, and Protected Access
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-002, FR-ACC-001–004 | `AccountController` Register/Login/Logout, `RegisterViewModel`, `LoginViewModel`, Identity on `ApplicationDbContext` | `AuthenticationHttpTests` (registration, login, generic invalid login, POST-only logout, return URL) | **VERIFIED FOR LESSON SLICE** | |
+| FR-ACC-005–007, BR-AUT-001 | `RoleNames`, `IdentitySeedData`, `[Authorize]` on `/Participant`, `AccessDenied` view | Anonymous → Login redirect; authenticated Participant; Organizer-only test controller | **VERIFIED FOR LESSON SLICE** | Seeded Organizer keeps `seed-organizer-001` and its Events |
+| NFR-SEC-003 | Antiforgery on Register/Login/Logout POST | Tokenless POST rejected in HTTP tests | **VERIFIED FOR LESSON SLICE** | |
+| NFR-SEC-004 | Seed account credentials only in User Secrets | Repository review: no passwords in committed config | **IMPLEMENTED—UNVERIFIED** | |

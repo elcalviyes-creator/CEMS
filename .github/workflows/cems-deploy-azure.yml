@@ -1,0 +1,75 @@
+# CEMS Lesson 10: gated CI followed by OIDC deployment to Azure App Service.
+# Assumes GitHub -> Azure OIDC federation scoped to main (user-assigned identity, app-scoped role).
+#
+# The values below are public identifiers, not credentials: OIDC issues a short-lived token
+# only to this repository's main branch (federated credential), and the identity can only
+# deploy to this one Web App (Website Contributor). No client secret or publish profile exists.
+# Repository secrets/variables with the same names take precedence when configured.
+name: CEMS Azure Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  AZURE_CLIENT_ID: 218cf2a3-6f9d-4f7c-8fc8-7a07db5076aa
+  AZURE_TENANT_ID: de5ddbb5-241e-4d27-8b5c-034321590f71
+  AZURE_SUBSCRIPTION_ID: b6ecf386-bef2-4652-844a-e8eb4a388748
+  AZURE_WEBAPP_NAME: cems-elian-705bc
+
+concurrency:
+  group: cems-azure-deploy
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/cems-ci.yml
+    permissions:
+      contents: read
+
+  deploy:
+    name: Deploy tested Release ZIP
+    needs: ci
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Download exactly the artifact produced by CI
+        uses: actions/download-artifact@v4
+        with:
+          name: cems-release-${{ github.sha }}
+          path: deploy_package
+
+      - name: Verify Release ZIP checksum
+        working-directory: deploy_package
+        run: sha256sum -c cems-release.zip.sha256
+
+      - name: Authenticate to Azure with OpenID Connect
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID || env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID || env.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID || env.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Deploy the tested ZIP to App Service (Linux F1)
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME || env.AZURE_WEBAPP_NAME }}
+          package: ./deploy_package/cems-release.zip
+
+      - name: Verify live HTTPS catalog responds successfully
+        run: |
+          set -euo pipefail
+          curl --fail --show-error --silent --location \
+            --retry 8 --retry-delay 10 --retry-all-errors --max-time 60 \
+            "https://${{ vars.AZURE_WEBAPP_NAME || env.AZURE_WEBAPP_NAME }}.azurewebsites.net/Events" \
+            --output /dev/null
+          echo "Live deployed URL: https://${{ vars.AZURE_WEBAPP_NAME || env.AZURE_WEBAPP_NAME }}.azurewebsites.net" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

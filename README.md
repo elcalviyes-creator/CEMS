@@ -3,7 +3,7 @@
 CEMS is a server-rendered ASP.NET Core MVC/Razor application with ASP.NET Core Identity,
 EF Core, SQL Server, project-owned CSS, and an xUnit test project (COMP 2052 — Project 1).
 
-**Deployment URL:** _pending Lesson 10 (Azure App Service)_
+**Deployment URL:** https://cems-elian-705bc.azurewebsites.net
 
 ## Repository layout
 
@@ -11,6 +11,8 @@ EF Core, SQL Server, project-owned CSS, and an xUnit test project (COMP 2052 —
 - `src/CampusEvents/` — MVC application (`net10.0`), EF Core migrations in `Migrations/`
 - `tests/CampusEvents.Tests/` — relational (SQL Server) and authenticated HTTP tests (xUnit)
 - `.github/workflows/cems-ci.yml` — CI quality gate (build, SQL Server tests, Release ZIP + SHA-256, migration script)
+- `.github/workflows/cems-deploy-azure.yml` — CD: reruns CI, then deploys the same tested ZIP to Azure App Service via OIDC
+- `deploy/` — reviewed idempotent migration script and one-time Azure setup script (Cloud Shell)
 - `RTM.MD` — requirements traceability matrix (SRS → implementation → evidence)
 - `docs/traceability.md` — per-lesson traceability log
 - `docs/Production-Readiness.md`, `docs/Operations-SOP.md`, `docs/Recovery-and-Incident-Response.md` — operational handoff
@@ -88,5 +90,21 @@ dotnet publish src\CampusEvents\CampusEvents.csproj -c Release -o artifacts\Camp
 
 CI (`cems-ci.yml`) produces the tested `cems-release.zip`, its SHA-256 digest and a reviewable
 idempotent migration script as workflow artifacts. Deployment to Azure App Service is described in
-`docs/Operations-SOP.md` (Lesson 10). Production settings (`ASPNETCORE_ENVIRONMENT=Production`,
+`docs/Operations-SOP.md`. Production settings (`ASPNETCORE_ENVIRONMENT=Production`,
 `ConnectionStrings__DefaultConnection`) live only in App Service configuration.
+
+### Azure deployment (hybrid path)
+
+| Resource | Value |
+| --- | --- |
+| Resource group | `rg-cems-elian-chilecentral` (region `chilecentral`, allowed by the Azure for Students policy) |
+| Web App | `cems-elian-705bc` — Linux, Free F1, .NET 10, HTTPS only |
+| Database | Azure SQL `cems-sql-elian-705bc` / `cemsdb` (Basic, 5 DTU — the free offer was not available in the allowed regions) |
+| Runtime SQL identity | `cems_runtime` (`db_datareader` + `db_datawriter` only; no schema rights) |
+| CI/CD identity | User-assigned identity `id-cems-github`, OIDC federated to `main`, `Website Contributor` on the Web App only |
+
+1. One-time setup: run `deploy/azure-setup.sh` in Azure Cloud Shell (creates the resources, applies the reviewed
+   idempotent migration script with the SQL admin, creates the runtime user, sets App Service settings, firewall and OIDC).
+2. Every push to `main` runs **CEMS Azure Deploy**: CI (build + SQL Server tests + package) → checksum check →
+   OIDC login → ZIP deploy → HTTPS smoke test of `/Events`. A failing test stops the deployment.
+3. Schema changes are never applied by the web app or the deploy job; apply the reviewed script from CI first.

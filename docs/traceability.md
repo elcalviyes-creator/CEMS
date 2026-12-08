@@ -90,3 +90,11 @@ Statuses: `NOT STARTED`, `PARTIAL`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LE
 | `AC-012` (prep) | `.github/workflows/cems-ci.yml`: build, SQL Server tests, TRX, idempotent migration script, Release ZIP + SHA-256 | CI run evidence in `RTM.MD` | **IMPLEMENTED** | Adapted to ubuntu + SQL Server 2022 container, .NET 10 |
 | Production bootstrap | `Data/ProductionBootstrap` (roles + grants to pre-registered accounts by host config) | `ProductionBootstrapTests` (2) | **VERIFIED (CI)** | No passwords in configuration |
 | `AC-013` | Final `README.md`, `docs/Production-Readiness.md`, `docs/Operations-SOP.md`, `docs/Recovery-and-Incident-Response.md` | Review | **IMPLEMENTED** | |
+
+## Lesson 10 — Cloud Deployment, DevOps, and Midterm Delivery
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| `AC-012` | Hybrid path: Azure resources via `deploy/azure-setup.sh` (Cloud Shell); `cems-deploy-azure.yml` (CI → checksum → OIDC → ZIP deploy → smoke test) | Deploy run + live checks in `RTM.MD` | See `RTM.MD` | Region `chilecentral` (subscription policy); Basic DB approved because the free offer was unavailable |
+| `OPS-PRIV` | `cems_runtime` contained user (reader/writer) | Created by setup script; app uses it | IMPLEMENTED | |
+| `NFR-SEC-004` | Production connection string only in App Service settings; OIDC without stored secret | Repository review | VERIFIED | |

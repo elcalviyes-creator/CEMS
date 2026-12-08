@@ -9,8 +9,8 @@ are held by the same student for this assignment; institutional owners would rep
 | --- | --- | --- | --- | --- |
 | `OPS-ACCOUNT` — abuse prevention and Identity policy | Application maintainer | `AccountPostRateLimitOptions`, `account-post` policy; tests `AccountPosts_ExceedBudget_Return429_…`, `AccountPosts_RecoverAfterWindowReplenishes`, `RateLimitPolicy_AppliesOnlyToAccountLoginAndRegisterPosts` | VERIFIED (local/CI) | Production budget kept at lab default 5/min; revisit with real traffic |
 | `OPS-HTTP-LOG` — metadata-only request diagnostics | Application/host operator | `AddHttpLogging` allowlist; test `HttpLogging_RecordsMetadataFor200_429_500_AndExcludesSensitiveValues` | VERIFIED (local/CI); host sink PENDING | App Service: category left at default (Warning) unless diagnosing; no log export |
-| `OPS-PRIV` — SQL and privileged identity separation | Deployment/DB owner | Runtime user `cems_runtime` (db_datareader + db_datawriter only); migrations applied with SQL admin | PENDING (Lesson 10) | Verify on Azure SQL |
-| `OPS-SECRETS` — secret, session and proxy protection | Host operator | User secrets (Dev); App Service settings (Prod); HTTPS Only; no secrets in Git | PARTIAL | Confirm HTTPS Only and settings on host |
+| `OPS-PRIV` — SQL and privileged identity separation | Deployment/DB owner | Runtime user `cems_runtime` (db_datareader + db_datawriter only); migrations applied once with the SQL admin from Cloud Shell; admin password generated and discarded | IMPLEMENTED (Azure) | Runtime connection only in App Service settings |
+| `OPS-SECRETS` — secret, session and proxy protection | Host operator | User secrets (Dev); App Service settings (Prod); HTTPS Only, FTPS disabled, TLS 1.2; OIDC (no client secret / publish profile); no secrets in Git | IMPLEMENTED (Azure) | Data Protection keys persist in App Service `/home` storage |
 | `OPS-DATA` — data inventory and security events | Data/privacy owner | Inventory below; test `OrganizerGrant_LogsBoundedSecurityEvent_…` | VERIFIED (local/CI) | Retention policy: course duration only |
 | `OPS-SUPPLY` — advisory and artifact audit | Release maintainer | CI Release ZIP + SHA-256; `dotnet list package --vulnerable` | PARTIAL | Record digest of the deployed artifact |
 | `OPS-RECOVERY` — backup, SOP, runbook and playbook | DBA/operations owner | `docs/Operations-SOP.md`, `docs/Recovery-and-Incident-Response.md`; Azure SQL automatic backups (PITR) | TABLETOP | RPO/RTO below |
@@ -39,7 +39,7 @@ Implemented events: `OrganizerGrant`, `OrganizerRemove` (AdminUsersController), 
 
 Event times are wall-clock values in the application-local zone (`TimeProvider.GetLocalNow()`).
 Decision for the course deployment: campus zone **America/Puerto_Rico (UTC−04, no DST)**; App Service setting
-`WEBSITE_TIME_ZONE=SA Western Standard Time` (Windows) makes the host local time match. Tests use a fixed UTC−04 clock.
+App Service (Linux) setting `TZ=America/Puerto_Rico` makes the host local time match. Tests use a fixed UTC−04 clock.
 
 ## Recovery objectives
 

@@ -37,6 +37,7 @@ public class OrganizerEventHttpTests
 		return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
 		{
 			builder.UseEnvironment("Testing");
+			builder.UseSetting("RateLimiting:AccountPost:PermitLimit", "1000");
 			builder.UseSetting("ConnectionStrings:DefaultConnection", database.ConnectionString);
 
 			// Resolve the application content root for the integration-test host.

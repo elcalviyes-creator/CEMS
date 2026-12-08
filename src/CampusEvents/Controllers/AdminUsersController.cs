@@ -12,10 +12,20 @@ namespace CampusEvents.Controllers;
 public class AdminUsersController : Controller
 {
 	private readonly UserManager<ApplicationUser> _userManager;
+	private readonly ILogger<AdminUsersController> _logger;
 
-	public AdminUsersController(UserManager<ApplicationUser> userManager)
+	public AdminUsersController(UserManager<ApplicationUser> userManager, ILogger<AdminUsersController> logger)
 	{
 		_userManager = userManager;
+		_logger = logger;
+	}
+
+	// Bounded security event: stable identifiers only, never names, emails, passwords or cookies.
+	private void LogSecurityEvent(string action, string targetId, string outcome)
+	{
+		_logger.LogInformation(
+			"Security action {Action} by {ActorId} on User/{TargetId}: {Outcome}; trace {TraceId}",
+			action, _userManager.GetUserId(User), targetId, outcome, HttpContext.TraceIdentifier);
 	}
 
 	[HttpGet]
@@ -58,11 +68,13 @@ public class AdminUsersController : Controller
 
 		if (!result.Succeeded)
 		{
+			LogSecurityEvent("OrganizerGrant", user.Id, "Failed");
 			TempData["ErrorMessage"] = "Organizer access could not be granted.";
 
 			return RedirectToAction(nameof(Index));
 		}
 
+		LogSecurityEvent("OrganizerGrant", user.Id, "Succeeded");
 		TempData["StatusMessage"] = $"Organizer access was granted to {user.DisplayName}.";
 
 		return RedirectToAction(nameof(Index));
@@ -90,11 +102,13 @@ public class AdminUsersController : Controller
 
 		if (!result.Succeeded)
 		{
+			LogSecurityEvent("OrganizerRemove", user.Id, "Failed");
 			TempData["ErrorMessage"] = "Organizer access could not be removed.";
 
 			return RedirectToAction(nameof(Index));
 		}
 
+		LogSecurityEvent("OrganizerRemove", user.Id, "Succeeded");
 		TempData["StatusMessage"] = $"Organizer access was removed from {user.DisplayName}.";
 
 		return RedirectToAction(nameof(Index));

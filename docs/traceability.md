@@ -8,3 +8,12 @@ Statuses: `NOT STARTED`, `PARTIAL`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LE
 | --- | --- | --- | --- | --- |
 | SRS §3.1‑3.2 | `Program.cs`, MVC project, `wwwroot/css/site.css`, `tests/CampusEvents.Tests`, Git repository | `dotnet build` and `dotnet test` (1 test) pass in CI | **PARTIAL** | MVC architecture contributes to the broader design constraints |
 | SRS §9.2 | `GET /Events` → controller → Razor → HTML | `Index_ReturnsViewWithExpectedTemporaryTitle` passes; HTML response to be observed in the browser | **IMPLEMENTED—UNVERIFIED** | Update to `VERIFIED` after the browser Network check |
+
+## Lesson 2 — Relational Data and the Public Event Catalog
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-001, FR-SRH-001 | `EventsController.Index` (Published + upcoming, ordered by start then Id) | `Index_ReturnsPublishedUpcomingEventsInChronologicalOrder` on an isolated SQL Server database | **VERIFIED FOR LESSON SLICE** | Search, filtering and paging arrive in Lesson 3 |
+| FR-SRH-008 | `EventsController.Details`, `Details.cshtml`, `EventNotFound.cshtml` | `Details_DraftOrMissing_ReturnsEventNotFoundWith404` | **VERIFIED FOR LESSON SLICE** | Cancelled direct links are added in Lesson 6 |
+| BR-EVT-001, BR-EVT-003 | Check constraints `CK_Events_StartBeforeEnd`, `CK_Events_CapacityPositive`; FKs to Category and Organizer | Migration `InitialCemsCatalog` applied by every test database | **PARTIAL** | Form validation arrives in Lesson 5 |
+| NFR-SEC-004 | Connection string from User Secrets / environment; never committed | Repository review | **IMPLEMENTED—UNVERIFIED** | |

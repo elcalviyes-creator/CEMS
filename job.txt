@@ -1,2 +1,2 @@
-TARGET=main
-MIGRATION=
+TARGET=lesson-02
+MIGRATION=InitialCemsCatalog

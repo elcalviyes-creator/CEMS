@@ -35,3 +35,13 @@ Statuses: `NOT STARTED`, `PARTIAL`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LE
 | FR-ACC-005–007, BR-AUT-001 | `RoleNames`, `IdentitySeedData`, `[Authorize]` on `/Participant`, `AccessDenied` view | Anonymous → Login redirect; authenticated Participant; Organizer-only test controller | **VERIFIED FOR LESSON SLICE** | Seeded Organizer keeps `seed-organizer-001` and its Events |
 | NFR-SEC-003 | Antiforgery on Register/Login/Logout POST | Tokenless POST rejected in HTTP tests | **VERIFIED FOR LESSON SLICE** | |
 | NFR-SEC-004 | Seed account credentials only in User Secrets | Repository review: no passwords in committed config | **IMPLEMENTED—UNVERIFIED** | |
+
+## Lesson 5 — Organizer Event Forms, Validation, and Ownership
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-005, FR-EVT-001–003 | `EventsController.Create`, `EventInputModel`, `Create.cshtml` | `Create_ValidPost_ForcesAuthenticatedOwnerAndDraft` (forged OrganizerId/Status ignored) | **PARTIAL** | Lifecycle arrives in Lesson 6 |
+| FR-EVT-005, BR-AUT-002 | `Manage`, `Manage.cshtml` (owner-scoped query) | `Manage_RealRoleAndOwnerScoping_IsEnforced` | **VERIFIED FOR LESSON SLICE** | |
+| FR-EVT-004, BR-EVT-001, BR-EVT-003–004 | Data annotations, `IValidatableObject` chronology, Category existence check | `Create_InvalidInput_RedisplaysFormWithoutWrite` (5 cases) | **PARTIAL** | Registration-based capacity floor arrives in Lesson 7 |
+| FR-EVT-006, BR-AUT-004 | Draft-only Edit GET/POST with owner + status predicate | `Edit_ForeignOrIneligibleEvent_DoesNotMutate` (3), `Edit_OwnedDraft_ValidAndInvalidPosts_PreserveBoundaries` | **PARTIAL** | Published Edit arrives in Lesson 6 |
+| NFR-SEC-003, NFR-REL-001–002 | Antiforgery on POST; validation before mutation | Snapshot comparisons before/after rejected requests | **VERIFIED FOR LESSON SLICE** | |

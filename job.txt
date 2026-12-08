@@ -1,2 +1,2 @@
-TARGET=lesson-07
-MIGRATION=AddParticipantRegistrations
+TARGET=lesson-08
+MIGRATION=EnforceCategoryNameUniqueness

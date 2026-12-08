@@ -62,6 +62,7 @@ jobs:
           ConnectionStrings__DefaultConnection: "Server=(design-time-only);Database=unused"
         run: |
           dotnet tool restore
+          dotnet restore CampusEvents.slnx >/dev/null
           dotnet ef migrations script --idempotent --project src/CampusEvents --startup-project src/CampusEvents -o /tmp/cems.sql
           echo "-----BEGIN SQL-----"; cat /tmp/cems.sql; echo "-----END SQL-----"
       - name: Build

@@ -1,2 +1,2 @@
-TARGET=lesson-06
-MIGRATION=
+TARGET=lesson-07
+MIGRATION=AddParticipantRegistrations

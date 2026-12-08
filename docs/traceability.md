@@ -17,3 +17,12 @@ Statuses: `NOT STARTED`, `PARTIAL`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LE
 | FR-SRH-008 | `EventsController.Details`, `Details.cshtml`, `EventNotFound.cshtml` | `Details_DraftOrMissing_ReturnsEventNotFoundWith404` | **VERIFIED FOR LESSON SLICE** | Cancelled direct links are added in Lesson 6 |
 | BR-EVT-001, BR-EVT-003 | Check constraints `CK_Events_StartBeforeEnd`, `CK_Events_CapacityPositive`; FKs to Category and Organizer | Migration `InitialCemsCatalog` applied by every test database | **PARTIAL** | Form validation arrives in Lesson 5 |
 | NFR-SEC-004 | Connection string from User Secrets / environment; never committed | Repository review | **IMPLEMENTED—UNVERIFIED** | |
+
+## Lesson 3 — Search, Filtering, Pagination, and View-Specific Models
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| FR-SRH-001–002 | `EventsController.Index(search, categoryId, page, pageSize)`, `EventSearchViewModel` | Combined text + Category test; filters intersect without widening public eligibility | **VERIFIED FOR LESSON SLICE** | |
+| FR-SRH-009 | Allowed page sizes 10/25/50, page normalization, stable StartDateTime-then-Id order | 3 page-size cases, 4 page-normalization cases, zero-result case | **VERIFIED FOR LESSON SLICE** | |
+| NFR-USA (feedback) | `ErrorPageViewModel`, `Views/Shared/BadRequest.cshtml` (HTTP 400 with explanation) | 3 invalid-size controller cases + 3 HTTP cases (`EventsHttpTests`) | **VERIFIED FOR LESSON SLICE** | |
+| NFR-ACC-001–003 | Labelled GET form, named pagination `<nav>`, responsive CSS | Keyboard and narrow-viewport browser check | **IMPLEMENTED—UNVERIFIED** | Record the browser observation |

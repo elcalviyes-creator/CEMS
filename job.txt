@@ -1,2 +1,2 @@
-TARGET=lesson-08
-MIGRATION=EnforceCategoryNameUniqueness
+TARGET=lesson-09
+MIGRATION=

@@ -47,6 +47,7 @@ jobs:
         run: |
           dotnet tool restore
           dotnet restore CampusEvents.slnx
+          dotnet build src/CampusEvents --no-restore 2>&1 | grep -E 'error|Build succeeded' | head -30
           dotnet ef migrations add "${{ steps.job.outputs.migration }}" --project src/CampusEvents --startup-project src/CampusEvents --output-dir Migrations
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

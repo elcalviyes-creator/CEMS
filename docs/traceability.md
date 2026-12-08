@@ -45,3 +45,15 @@ Statuses: `NOT STARTED`, `PARTIAL`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LE
 | FR-EVT-004, BR-EVT-001, BR-EVT-003–004 | Data annotations, `IValidatableObject` chronology, Category existence check | `Create_InvalidInput_RedisplaysFormWithoutWrite` (5 cases) | **PARTIAL** | Registration-based capacity floor arrives in Lesson 7 |
 | FR-EVT-006, BR-AUT-004 | Draft-only Edit GET/POST with owner + status predicate | `Edit_ForeignOrIneligibleEvent_DoesNotMutate` (3), `Edit_OwnedDraft_ValidAndInvalidPosts_PreserveBoundaries` | **PARTIAL** | Published Edit arrives in Lesson 6 |
 | NFR-SEC-003, NFR-REL-001–002 | Antiforgery on POST; validation before mutation | Snapshot comparisons before/after rejected requests | **VERIFIED FOR LESSON SLICE** | |
+
+## Lesson 6 — Event Lifecycle, Business Rules, and Protected Mutations
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-005, FR-EVT-007, BR-EVT-002 | `EventsController.Publish` (owned + Draft + start in the future), Manage POST form, injected clock | `Publish_OwnedFutureDraft_UpdatesStateAndPublicDiscovery`, `Publish_RejectedStatesOrTimes_NeverWrite` (4) | **VERIFIED FOR LESSON SLICE** | Exact start is refused (strict `>`) |
+| FR-EVT-008, BR-EVT-005, FR-SRH-001–002, FR-SRH-009 | Inherited Index query | Search/filter/page-size before and after Publish and Cancel | **VERIFIED FOR LESSON SLICE** | |
+| FR-EVT-009, BR-EVT-006 | `EventsController.Cancel` | `Cancel_RefusesIneligibleStateOrStart` (4) | **VERIFIED FOR LESSON SLICE** | |
+| FR-EVT-010, FR-SRH-008, BR-EVT-007 | Cancelled row kept; Details accepts Published or Cancelled | Cancelled Details HTTP 200 with notice; catalog excludes it | **VERIFIED FOR LESSON SLICE** | Cancelled is terminal |
+| FR-EVT-011, BR-EVT-008 | Delete confirmation GET + guarded `DeleteConfirmed` POST | `Delete_ConfirmationGetIsSafe_AndPostDeletesDraft`, `Delete_RefusesPublishedCancelledAndForeign` (3) | **PARTIAL** | Registration-count guard arrives in Lesson 7 |
+| FR-EVT-004, FR-EVT-006, BR-EVT-009–010 | Draft/Published Edit; Cancelled refused | `Edit_Published_ValidAndInvalidChanges`, `Edit_CancelledIsRefused` | **PARTIAL** | Capacity floor arrives in Lesson 7 |
+| NFR-SEC-001, NFR-SEC-003 | Role + owner guards; POST antiforgery | `LifecyclePosts_RequireRoleAndAntiforgery` (4), `Lifecycle_ForeignOwnerCannotMutate` (2) | **VERIFIED FOR LESSON SLICE** | |

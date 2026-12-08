@@ -364,6 +364,11 @@ public class HardeningHttpTests
 		using var host = CreateHost(database, sink);
 		var admin = await AddUserAsync(host, AdminEmail, RoleNames.Administrator);
 		var target = await AddUserAsync(host, ParticipantEmail);
+		using (var scope = host.Services.CreateScope())
+		{
+			var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>();
+			Assert.True((await roles.CreateAsync(new IdentityRole(RoleNames.Organizer))).Succeeded);
+		}
 		using var browser = Browser(host);
 		await SignInAsync(browser, AdminEmail);
 

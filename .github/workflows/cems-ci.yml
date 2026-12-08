@@ -1,0 +1,95 @@
+# CEMS Lesson 09: CI quality gate and reusable Release build.
+# Pull requests run this directly; the deployment workflow (Lesson 10) invokes it again on main.
+#
+# Adaptation note: the lesson template uses windows-2025 + SQL Server LocalDB and .NET 11.
+# This repository targets net10.0, so CI installs the .NET 10 SDK and runs the same real
+# SQL Server relational/HTTP tests against a disposable SQL Server 2022 service container
+# (CEMS_TEST_SQLSERVER points only at that throwaway container's master database).
+name: CEMS CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    services:
+      sql:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          # Throwaway password for the ephemeral CI container only (never a real environment).
+          MSSQL_SA_PASSWORD: "Ci_Only_Throwaway_9!"
+        ports: ["1433:1433"]
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P 'Ci_Only_Throwaway_9!' -Q 'SELECT 1' || exit 1"
+          --health-interval 10s --health-timeout 5s --health-retries 15
+    env:
+      CEMS_TEST_SQLSERVER: "Server=localhost,1433;Database=master;User Id=sa;Password=Ci_Only_Throwaway_9!;TrustServerCertificate=True"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore solution
+        run: dotnet restore CampusEvents.slnx
+
+      - name: Build Release
+        run: dotnet build CampusEvents.slnx -c Release --no-restore
+
+      - name: Run real SQL Server relational and HTTP tests
+        run: dotnet test tests/CampusEvents.Tests/CampusEvents.Tests.csproj -c Release --no-build --logger "trx;LogFileName=CemsCi.trx" --results-directory test-results
+
+      - name: Summarize test counts
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          ns = {'t': 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          for f in glob.glob('test-results/*.trx'):
+              c = ET.parse(f).getroot().find('t:ResultSummary/t:Counters', ns)
+              print(f"Tests — total: {c.get('total')}, executed: {c.get('executed')}, passed: {c.get('passed')}, failed: {c.get('failed')}")
+          PY
+
+      - name: Upload test-results evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cems-test-results-${{ github.run_id }}
+          path: test-results/*.trx
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publish the checked Release revision
+        run: dotnet publish src/CampusEvents/CampusEvents.csproj -c Release --no-build -o publish
+
+      - name: Package Release artifact and record SHA-256
+        run: |
+          (cd publish && zip -qr ../cems-release.zip .)
+          sha256sum cems-release.zip | tee cems-release.zip.sha256
+          digest=$(cut -d' ' -f1 cems-release.zip.sha256)
+          echo "Build commit: $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          echo "Release ZIP SHA-256: $digest" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cems-release-${{ github.sha }}
+          path: |
+            cems-release.zip
+            cems-release.zip.sha256
+          if-no-files-found: error
+          retention-days: 14

@@ -60,5 +60,20 @@ jobs:
       - name: Test
         working-directory: app
         run: |
-          set -o pipefail
-          dotnet test CampusEvents.slnx -c Release --no-build ${{ steps.job.outputs.filter && format('--filter "{0}"', steps.job.outputs.filter) || '' }} --logger "console;verbosity=normal" 2>&1 | grep -E "Passed|Failed|Skipped|Total|error|Error|Exception|Assert|at CampusEvents|Expected|Actual" | head -200
+          dotnet test CampusEvents.slnx -c Release --no-build ${{ steps.job.outputs.filter && format('--filter "{0}"', steps.job.outputs.filter) || '' }} --logger "trx;LogFileName=r.trx" --results-directory tr > test.log 2>&1 || echo TESTS_FAILED > failed.flag
+          grep -E "error|Total tests|Passed!|Failed!" test.log | grep -v "^\s*$" | tail -5 || true
+          python3 - <<'PYX'
+          import glob, xml.etree.ElementTree as ET
+          ns={'t':'http://microsoft.com/schemas/VisualStudio/TeamTest/2010'}
+          for f in glob.glob('tr/*.trx'):
+              r=ET.parse(f).getroot()
+              c=r.find('t:ResultSummary/t:Counters',ns)
+              print('COUNTERS', {k:c.get(k) for k in ('total','executed','passed','failed')})
+              for u in r.iter('{%s}UnitTestResult'%ns['t']):
+                  if u.get('outcome')!='Passed':
+                      print('FAIL', u.get('testName'))
+                      m=u.find('t:Output/t:ErrorInfo/t:Message',ns); st=u.find('t:Output/t:ErrorInfo/t:StackTrace',ns)
+                      print('   ', (m.text or '')[:700].replace('\n','\n    '))
+                      if st is not None: print('   ', '\n    '.join([l for l in (st.text or '').split('\n') if 'CampusEvents' in l][:4]))
+          PYX
+          test ! -f failed.flag

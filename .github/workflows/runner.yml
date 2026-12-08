@@ -46,6 +46,7 @@ jobs:
           ConnectionStrings__DefaultConnection: "Server=localhost,1433;Database=CemsDesign;User Id=sa;Password=Runner_Pa55w0rd!;TrustServerCertificate=True"
         run: |
           dotnet tool restore
+          dotnet restore CampusEvents.slnx
           dotnet ef migrations add "${{ steps.job.outputs.migration }}" --project src/CampusEvents --startup-project src/CampusEvents --output-dir Migrations
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

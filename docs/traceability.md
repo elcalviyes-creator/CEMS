@@ -57,3 +57,14 @@ Statuses: `NOT STARTED`, `PARTIAL`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LE
 | FR-EVT-011, BR-EVT-008 | Delete confirmation GET + guarded `DeleteConfirmed` POST | `Delete_ConfirmationGetIsSafe_AndPostDeletesDraft`, `Delete_RefusesPublishedCancelledAndForeign` (3) | **PARTIAL** | Registration-count guard arrives in Lesson 7 |
 | FR-EVT-004, FR-EVT-006, BR-EVT-009–010 | Draft/Published Edit; Cancelled refused | `Edit_Published_ValidAndInvalidChanges`, `Edit_CancelledIsRefused` | **PARTIAL** | Capacity floor arrives in Lesson 7 |
 | NFR-SEC-001, NFR-SEC-003 | Role + owner guards; POST antiforgery | `LifecyclePosts_RequireRoleAndAntiforgery` (4), `Lifecycle_ForeignOwnerCannotMutate` (2) | **VERIFIED FOR LESSON SLICE** | |
+
+## Lesson 7 — Participant Registration, Capacity, and Reliability
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-003, FR-REG-001–004, BR-REG-001–004 | `Registration` entity, `RegistrationService.TryRegisterAsync` (Published, future, capacity, duplicate), `RegistrationsController.Register` | `RegistrationServiceTests` (incl. two independent contexts competing for the final seat) | **VERIFIED FOR LESSON SLICE** | Event row locked with `UPDLOCK, HOLDLOCK` inside a transaction |
+| BR-REG-002 (duplicate) | App check + unique index `(UserId, EventId)` | Duplicate attempt refused; count unchanged | **VERIFIED FOR LESSON SLICE** | Defense in depth |
+| UC-004, FR-REG-005–006 | `Registrations/Mine`, cancel own Registration | HTTP tests for own-cancel and released capacity | **VERIFIED FOR LESSON SLICE** | |
+| FR-EVT-011, BR-EVT-008 | `DeleteConfirmed` refuses Drafts with current Registrations (locked) | Draft deletion regression with a seeded Registration | **VERIFIED FOR LESSON SLICE** | Closes the Lesson 6 PARTIAL |
+| BR-EVT-009 | Published Edit refuses Capacity below current count (locked) | Capacity-floor HTTP test | **VERIFIED FOR LESSON SLICE** | Closes the Lesson 6 PARTIAL |
+| FR-SRH-008 (availability) | `EventDetailsViewModel` count + remaining capacity | `Details_PublishedEvent_ProvidesCurrentAvailabilityModel` | **VERIFIED FOR LESSON SLICE** | |

@@ -42,6 +42,7 @@ public class EventsHttpTests
 		return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
 		{
 			builder.UseEnvironment("Testing");
+			builder.UseSetting("RateLimiting:AccountPost:PermitLimit", "1000");
 			builder.UseSetting("ConnectionStrings:DefaultConnection", database.ConnectionString);
 			builder.UseContentRoot(FindWebProjectRoot());
 			builder.ConfigureTestServices(services =>

@@ -1,7 +1,12 @@
 using CampusEvents.Services;
 using CampusEvents.Data;
 using CampusEvents.Models;
+using CampusEvents.Security;
+using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -33,7 +38,53 @@ builder.Services.ConfigureApplicationCookie(options =>
 	options.AccessDeniedPath = "/Account/AccessDenied";
 });
 
+// Lesson 9: bounded fixed-window budget for anonymous account-form POSTs.
+// Lab defaults (5 per minute per path + remote address) come from configuration so an operator can tune them.
+builder.Services.Configure<AccountPostRateLimitOptions>(builder.Configuration.GetSection(AccountPostRateLimitOptions.SectionName));
+builder.Services.AddRateLimiter(options =>
+{
+	options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+	options.AddPolicy(AccountPostRateLimitOptions.PolicyName, context =>
+	{
+		var settings = context.RequestServices.GetRequiredService<IOptions<AccountPostRateLimitOptions>>().Value;
+		return RateLimitPartition.GetFixedWindowLimiter(
+			partitionKey: $"{context.Request.Path.Value?.ToLowerInvariant()}:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}",
+			factory: _ => new FixedWindowRateLimiterOptions
+			{
+				PermitLimit = Math.Max(1, settings.PermitLimit),
+				Window = TimeSpan.FromSeconds(Math.Max(1, settings.WindowSeconds)),
+				QueueLimit = 0,
+				AutoReplenishment = true
+			});
+	});
+
+	options.OnRejected = async (context, cancellationToken) =>
+	{
+		context.HttpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+		if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+		{
+			context.HttpContext.Response.Headers["Retry-After"] =
+				Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+		}
+		await context.HttpContext.Response.WriteAsync("Too many attempts. Please try again later.", cancellationToken);
+	};
+});
+
+// Lesson 9: metadata-only HTTP logging (no query strings, headers, cookies or bodies).
+builder.Services.AddHttpLogging(options =>
+{
+	options.LoggingFields =
+		HttpLoggingFields.RequestMethod |
+		HttpLoggingFields.RequestPath |
+		HttpLoggingFields.ResponseStatusCode |
+		HttpLoggingFields.Duration;
+	options.CombineLogs = true;
+});
+
 var app = builder.Build();
+
+app.UseHttpLogging();
 
 if (!app.Environment.IsDevelopment())
 {
@@ -44,6 +95,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

@@ -1,2 +1,4 @@
-TARGET=lesson-09
+TARGET=main
 MIGRATION=
+SCRIPT=1
+FILTER=FullyQualifiedName~ProductionBootstrap

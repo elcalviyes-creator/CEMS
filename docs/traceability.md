@@ -68,3 +68,12 @@ Statuses: `NOT STARTED`, `PARTIAL`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LE
 | FR-EVT-011, BR-EVT-008 | `DeleteConfirmed` refuses Drafts with current Registrations (locked) | Draft deletion regression with a seeded Registration | **VERIFIED FOR LESSON SLICE** | Closes the Lesson 6 PARTIAL |
 | BR-EVT-009 | Published Edit refuses Capacity below current count (locked) | Capacity-floor HTTP test | **VERIFIED FOR LESSON SLICE** | Closes the Lesson 6 PARTIAL |
 | FR-SRH-008 (availability) | `EventDetailsViewModel` count + remaining capacity | `Details_PublishedEvent_ProvidesCurrentAvailabilityModel` | **VERIFIED FOR LESSON SLICE** | |
+
+## Lesson 8 — Organizer Oversight and Administrator Workflows
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| UC-006, FR-REG-007, BR-AUT-002 | `EventsController.Registrations` (owner, or dual-role Organizer+Administrator), `OrganizerRegistrationViewModel` | `RegistrationLinks_ReflectIndependentRolesAndOwnerScope` | **VERIFIED FOR LESSON SLICE** | Foreign Organizer-only request → 404 |
+| UC-007, FR-ADM-001–002 | `AdminUsersController` grant/remove Organizer | Role-management HTTP test (fresh sessions gain/lose access; ownership unchanged) | **VERIFIED FOR LESSON SLICE** | |
+| UC-007, FR-ADM-003–005, BR-CAT | `AdminCategoriesController` Create/Edit/Delete; unique case-insensitive `IX_Categories_Name` (migration `EnforceCategoryNameUniqueness`); FK-guarded delete | Category uniqueness and in-use delete tests | **VERIFIED FOR LESSON SLICE** | |
+| UC-008, FR-ADM-006–007 | `AdminController.Events` (all statuses, paged) and cross-owner Cancel | Participant AccessDenied, Admin cancel, missing token 400, ineligible cancels (4) | **VERIFIED FOR LESSON SLICE** | |

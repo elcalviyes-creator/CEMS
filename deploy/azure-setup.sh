@@ -79,9 +79,16 @@ az sql server firewall-rule create -g "$RG" -s "$SQL_SERVER" -n cloudshell-temp 
 
 step "Apply reviewed EF Core migrations (idempotent script from the repository)"
 curl -sSL "https://raw.githubusercontent.com/$REPO/$REF/deploy/cems-idempotent.sql" -o /tmp/cems-idempotent.sql
+if ! command -v sqlcmd >/dev/null 2>&1; then
+  echo "installing go-sqlcmd (Microsoft) into ~/bin ..."
+  mkdir -p ~/bin
+  curl -sSL https://github.com/microsoft/go-sqlcmd/releases/latest/download/sqlcmd-linux-amd64.tar.bz2 | tar -xj -C ~/bin sqlcmd
+  export PATH="$HOME/bin:$PATH"
+fi
+sqlcmd --version | head -1
 export SQLCMDPASSWORD="$ADMIN_PW"
 SQLCMD="sqlcmd -S tcp:$SQL_SERVER.database.windows.net,1433 -d $DB -U $ADMIN_USER -b"
-for i in 1 2 3 4 5; do $SQLCMD -Q "SELECT 1" >/dev/null 2>&1 && break; echo "waiting for SQL (resume/firewall)..."; sleep 15; done
+for i in 1 2 3 4 5 6 7 8; do $SQLCMD -Q "SELECT 1" >/dev/null 2>&1 && break; echo "waiting for SQL (resume/firewall)..."; sleep 15; done
 $SQLCMD -i /tmp/cems-idempotent.sql >/dev/null
 $SQLCMD -Q "SET NOCOUNT ON; SELECT MigrationId FROM __EFMigrationsHistory ORDER BY MigrationId;"
 

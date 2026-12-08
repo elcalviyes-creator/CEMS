@@ -1,2 +1,2 @@
-TARGET=lesson-05
+TARGET=lesson-06
 MIGRATION=

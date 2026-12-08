@@ -1,2 +1,2 @@
-TARGET=lesson-04
-MIGRATION=AddIdentityAuthentication
+TARGET=lesson-05
+MIGRATION=

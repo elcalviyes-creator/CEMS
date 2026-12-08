@@ -97,10 +97,13 @@ RUNTIME_PW=$(pw)
 $SQLCMD -Q "IF NOT EXISTS (SELECT 1 FROM sys.database_principals WHERE name = 'cems_runtime') CREATE USER [cems_runtime] WITH PASSWORD = '$RUNTIME_PW'; ELSE ALTER USER [cems_runtime] WITH PASSWORD = '$RUNTIME_PW'; ALTER ROLE db_datareader ADD MEMBER [cems_runtime]; ALTER ROLE db_datawriter ADD MEMBER [cems_runtime];"
 unset SQLCMDPASSWORD ADMIN_PW
 
-step "Windows Free F1 plan + Web App $APP (.NET 10)"
-az appservice plan create -g "$RG" -n "$PLAN" -l "$LOCATION" --sku F1 -o none
-RUNTIME=$(az webapp list-runtimes --os-type windows -o tsv 2>/dev/null | grep -iE '^dotnet:10' | head -1 || true)
-RUNTIME=${RUNTIME:-dotnet:10}
+step "Free F1 Linux plan + Web App $APP (.NET 10)"
+PLAN=plan-cems-$ALIAS-linux
+az appservice plan show -g "$RG" -n "$PLAN" -o none 2>/dev/null || \
+  az appservice plan create -g "$RG" -n "$PLAN" -l "$LOCATION" --sku F1 --is-linux -o none
+RUNTIME=$(az webapp list-runtimes --os-type linux -o tsv 2>/dev/null | tr '\t' '\n' | grep -iE '^dotnetcore[:|]10' | head -1 || true)
+RUNTIME=${RUNTIME:-DOTNETCORE:10.0}
+echo "runtime: $RUNTIME"
 if ! az webapp show -g "$RG" -n "$APP" -o none 2>/dev/null; then
   az webapp create -g "$RG" -p "$PLAN" -n "$APP" --runtime "$RUNTIME" -o none
 fi
@@ -109,7 +112,7 @@ az webapp config set -g "$RG" -n "$APP" --ftps-state Disabled --min-tls-version 
 CONN="Server=tcp:$SQL_SERVER.database.windows.net,1433;Initial Catalog=$DB;User ID=cems_runtime;Password=$RUNTIME_PW;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60;"
 az webapp config appsettings set -g "$RG" -n "$APP" -o none --settings \
   ASPNETCORE_ENVIRONMENT=Production \
-  WEBSITE_TIME_ZONE="SA Western Standard Time" \
+  TZ=America/Puerto_Rico \
   "ConnectionStrings__DefaultConnection=$CONN"
 unset CONN RUNTIME_PW
 

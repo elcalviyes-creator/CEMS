@@ -111,6 +111,15 @@ if (app.Environment.IsDevelopment())
 	await IdentitySeedData.SeedAsync(services, builder.Configuration);
 }
 
+if (app.Environment.IsProduction())
+{
+	// Production never runs the Development seeders. Roles are ensured and only pre-registered
+	// accounts named in protected App Service settings are granted roles (see docs/Operations-SOP.md).
+	using var scope = app.Services.CreateScope();
+	await ProductionBootstrap.ApplyAsync(scope.ServiceProvider, app.Configuration,
+		scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("CampusEvents.ProductionBootstrap"));
+}
+
 app.Run();
 
 // Allows the existing integration-test project to host the real application.

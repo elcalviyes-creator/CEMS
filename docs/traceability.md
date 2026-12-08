@@ -77,3 +77,16 @@ Statuses: `NOT STARTED`, `PARTIAL`, `IMPLEMENTED—UNVERIFIED`, `VERIFIED FOR LE
 | UC-007, FR-ADM-001–002 | `AdminUsersController` grant/remove Organizer | Role-management HTTP test (fresh sessions gain/lose access; ownership unchanged) | **VERIFIED FOR LESSON SLICE** | |
 | UC-007, FR-ADM-003–005, BR-CAT | `AdminCategoriesController` Create/Edit/Delete; unique case-insensitive `IX_Categories_Name` (migration `EnforceCategoryNameUniqueness`); FK-guarded delete | Category uniqueness and in-use delete tests | **VERIFIED FOR LESSON SLICE** | |
 | UC-008, FR-ADM-006–007 | `AdminController.Events` (all statuses, paged) and cross-owner Cancel | Participant AccessDenied, Admin cancel, missing token 400, ineligible cancels (4) | **VERIFIED FOR LESSON SLICE** | |
+
+## Lesson 9 — Hardening, Regression Testing, and Release Engineering
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| --- | --- | --- | --- | --- |
+| `NFR-SEC-005`, `AC-009` | `HomeController.Error` (HTTP 500, no-store), shared `Error.cshtml` | `UnexpectedFault_ReturnsGeneric500WithoutTechnicalDetails` | **VERIFIED (CI)** | Test-only fault controller; no exception text in browser |
+| `OPS-ACCOUNT` | `account-post` fixed-window policy on Login/Register POST; configurable budget | 429 / Retry-After / no user created / recovery / policy scope tests | **VERIFIED (CI)** | `lockoutOnFailure` kept `false` (documented trade-off) |
+| `OPS-HTTP-LOG` | Metadata-only `AddHttpLogging` allowlist | `HttpLogging_RecordsMetadataFor200_429_500_AndExcludesSensitiveValues` | **VERIFIED (CI)** | Host sink decision pending deployment |
+| `BR-REG`, `NFR-REL-002/003` | `Services/EventWriteLock` used by Register, Edit/Delete, Publish, Organizer Cancel, Admin Cancel, Registration Cancel | Lock-observed interleaving tests (blocking verified via `sys.dm_exec_requests`), both orders | **VERIFIED (CI)** | Selected interleavings, not every schedule |
+| `OPS-DATA` | Bounded security events (Organizer grant/remove, Admin cancel) | `OrganizerGrant_LogsBoundedSecurityEvent_…` | **VERIFIED (CI)** | IDs only; actor server-resolved |
+| `AC-012` (prep) | `.github/workflows/cems-ci.yml`: build, SQL Server tests, TRX, idempotent migration script, Release ZIP + SHA-256 | CI run evidence in `RTM.MD` | **IMPLEMENTED** | Adapted to ubuntu + SQL Server 2022 container, .NET 10 |
+| Production bootstrap | `Data/ProductionBootstrap` (roles + grants to pre-registered accounts by host config) | `ProductionBootstrapTests` (2) | **VERIFIED (CI)** | No passwords in configuration |
+| `AC-013` | Final `README.md`, `docs/Production-Readiness.md`, `docs/Operations-SOP.md`, `docs/Recovery-and-Incident-Response.md` | Review | **IMPLEMENTED** | |

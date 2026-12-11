@@ -9,12 +9,12 @@ passed in the **CEMS CI** workflow on the evidence commit below; manual and depl
 | Item | Value |
 | --- | --- |
 | Repository | https://github.com/elcalviyes-creator/CEMS |
-| Evidence commit | `26541fe` (Lesson 09) — CI on every later commit via CEMS Azure Deploy |
-| CI run | https://github.com/elcalviyes-creator/CEMS/actions/runs/47978609231 |
-| Test result | 99 discovered / 99 executed / 99 passed / 0 failed |
+| Evidence commit | `39509f4` (main: Lesson 10 + vulnerable-package update) |
+| CI run | CEMS CI #3, manually triggered: https://github.com/elcalviyes-creator/CEMS/actions/runs/48864745203 · CD run (CEMS Azure Deploy #2): https://github.com/elcalviyes-creator/CEMS/actions/runs/48842503701 |
+| Test result | 99 discovered / 99 executed / 99 passed / 0 failed (CI); also 99/99 on a local clean clone with LocalDB |
 | Test database | Disposable GUID databases on SQL Server 2022 (CI container) / LocalDB (local) |
 | Fixed test clock | 2026-04-15 12:00 local (UTC−04) via `FakeTimeProvider` |
-| Release artifact SHA-256 | `9bbec53fff467103b4d3e5462d13a9fe6507d0d391c72e863b26442727cfaab5` (cems-release.zip, commit 26541fe) |
+| Release artifact SHA-256 | `d5b828f1c284c97dd6618fd4b814ab449a577735998ffb3c5a591def0461e052` (cems-release.zip, commit 39509f4) |
 | Deployment URL | https://cems-elian-705bc.azurewebsites.net |
 
 Status legend: **VERIFIED (CI)** automated evidence passed · **VERIFIED (live)** observed on the deployed URL ·
@@ -108,20 +108,20 @@ Status legend: **VERIFIED (CI)** automated evidence passed · **VERIFIED (live)*
 | `NFR-SEC-003` | State‑changing form requests shall use the framework's normal protection against cross‑site req… | — | `[ValidateAntiForgeryToken]` on every POST; form tag helpers | OrganizerEventHttpTests.LifecyclePosts_RequireRoleAndAntiforgery; OrganizerEventHttpTests.AdminCancel_MissingAntiforgeryTokenIsRejected; AuthenticationHttpTests.Logout_RejectsMissingToken_ThenEndsSignedInSession | VERIFIED (CI) |
 | `NFR-SEC-004` | The application shall not expose secret keys, connection credentials, or production passwords i… | — | User secrets (Dev), App Service settings (Prod), `.gitignore`; Production bootstrap without passwords | Repository review; ProductionBootstrapTests (2) | VERIFIED (review + CI) |
 | `NFR-SEC-005` | User-visible unexpected-error responses shall not reveal stack traces, database connection deta… | — | `UseExceptionHandler` + generic `Error.cshtml` (HTTP 500) | HardeningHttpTests.UnexpectedFault_ReturnsGeneric500WithoutTechnicalDetails | VERIFIED (CI) |
-| `NFR-PER-001` | With a representative classroom dataset of up to 500 events and 2,000 current registrations, no… | — | Indexed, paged server queries | Manual timing on deployed URL (see Live evidence) | MANUAL — see below |
+| `NFR-PER-001` | With a representative classroom dataset of up to 500 events and 2,000 current registrations, no… | — | Indexed, paged server queries | Manual timing on deployed URL (see Live evidence) | IMPLEMENTED — paged, indexed queries; formal timing at 500/2,000 scale not recorded |
 | `NFR-PER-002` | Public Event search, Category filtering, and pagination shall be performed by server-side datab… | — | IQueryable filter/Skip/Take before materialization | EventsControllerTests.Index_Pagination_UsesAllowedSizesAndStablePageBoundaries | VERIFIED (CI) |
 | `NFR-USA-001` | Navigation shall clearly indicate the primary actions available to the current user. | — | Role-aware navigation in `_Layout` | OrganizerEventHttpTests.OrganizerOversight_OwnerForeignAndDualRoleScopesAreEnforced (links) | VERIFIED (CI) |
 | `NFR-USA-002` | Forms shall display understandable validation feedback and preserve valid user-entered values w… | — | Validation summaries; values preserved on redisplay | OrganizerEventHttpTests.Create_InvalidInput_RedisplaysFormWithoutWrite | VERIFIED (CI) |
 | `NFR-USA-003` | Destructive actions such as cancelling an event or deleting a Draft event shall require an expl… | — | Confirmation forms (Delete page, POST buttons) | OrganizerEventHttpTests.Delete_ConfirmationGetIsSafe_AndPostDeletesDraft | VERIFIED (CI) |
 | `NFR-USA-004` | Important operations such as event publication, event registration, registration cancellation, … | — | TempData status/error messages with `role="status"/"alert"` | OrganizerEventHttpTests.Register_ValidPost_PersistsAndConfirms | VERIFIED (CI) |
-| `NFR-ACC-001` | Form controls shall have programmatically associated labels or equivalent accessible names. | — | `<label asp-for>` on every input | Markup review + manual keyboard/screen-reader check | MANUAL — see below |
-| `NFR-ACC-002` | Core application workflows, including public Event pagination controls, shall be operable using… | — | Links/buttons for pagination and actions (keyboard operable) | Manual keyboard walkthrough | MANUAL — see below |
-| `NFR-ACC-003` | Pages shall use meaningful document headings and semantic HTML appropriate to the content, incl… | — | Semantic headings, `<nav>`, `<main>`, tables with headers | Markup review | MANUAL — see below |
+| `NFR-ACC-001` | Form controls shall have programmatically associated labels or equivalent accessible names. | — | `<label asp-for>` on every input | Markup review + manual keyboard/screen-reader check | VERIFIED (markup review: every visible input/select/textarea has a `<label asp-for>`) |
+| `NFR-ACC-002` | Core application workflows, including public Event pagination controls, shall be operable using… | — | Links/buttons for pagination and actions (keyboard operable) | Manual keyboard walkthrough | IMPLEMENTED — native links/buttons/forms only; dedicated keyboard-only walkthrough not recorded |
+| `NFR-ACC-003` | Pages shall use meaningful document headings and semantic HTML appropriate to the content, incl… | — | Semantic headings, `<nav>`, `<main>`, tables with headers | Markup review | VERIFIED (markup review: `<header>`, `<nav>`, `<main>`, `<footer>`, one `<h1>` per page) |
 | `NFR-REL-001` | Successfully completed create, update, registration, and cancellation operations shall remain r… | — | EF Core SQL Server persistence | All relational tests read state from a fresh context; live refresh/restart check | VERIFIED (CI) |
 | `NFR-REL-002` | Validation or authorization failures shall not partially apply the requested data change. | — | Validation before writes; transactions rolled back on refusal | OrganizerEventHttpTests.Publish_RejectedStatesOrTimes_NeverWrite; OrganizerEventHttpTests.Edit_ForeignOrIneligibleEvent_DoesNotMutate | VERIFIED (CI) |
 | `NFR-REL-003` | The saved application state shall not contain more current registrations for an event than the … | — | Event-row lock + recount | RegistrationServiceTests.CompetingRequests_ForLastSeat_OnlyOnePersists; OrganizerEventHttpTests.RegisterAndCapacityEdit_CompetingPostsPreserveInvariant | VERIFIED (CI) |
-| `NFR-COM-001` | The application shall support the current stable versions used in the course of at least two ma… | — | Standard HTML/CSS, no browser-specific APIs | Manual: Chrome + Firefox (or Edge) | MANUAL — see below |
-| `NFR-COM-002` | Core pages shall remain usable on common laptop and mobile-width browser viewports without hori… | — | Responsive project CSS | Manual: laptop and ~390 px mobile width | MANUAL — see below |
+| `NFR-COM-001` | The application shall support the current stable versions used in the course of at least two ma… | — | Standard HTML/CSS, no browser-specific APIs | Manual: Chrome + Firefox (or Edge) | PARTIAL — verified live in a Chromium-based browser; second browser not recorded |
+| `NFR-COM-002` | Core pages shall remain usable on common laptop and mobile-width browser viewports without hori… | — | Responsive project CSS | Manual: laptop and ~390 px mobile width | IMPLEMENTED — responsive project CSS; mobile-width check not recorded |
 
 ### Acceptance criteria
 
@@ -134,11 +134,11 @@ Status legend: **VERIFIED (CI)** automated evidence passed · **VERIFIED (live)*
 | `AC-005` | Capacity, duplicate‑registration, event‑status, ownership, and category rules are enforced by t… | — | Constraints + locked transactions | Capacity, duplicate, status, ownership, category tests | VERIFIED (CI) |
 | `AC-006` | Organizers can view current registrations for owned events without gaining management access to… | — | UC-006 | OrganizerEventHttpTests.OrganizerOversight_OwnerForeignAndDualRoleScopesAreEnforced | VERIFIED (CI) |
 | `AC-007` | Administrators can manage organizer access, event categories, application-wide Event oversight … | — | UC-007, UC-008 | Admin route, role, category, oversight and cancel tests | VERIFIED (CI) |
-| `AC-008` | Application data persists in the relational database and remains available after page refresh a… | — | SQL Server/Azure SQL persistence | Relational tests; live persistence after restart | VERIFIED (CI); live PENDING |
+| `AC-008` | Application data persists in the relational database and remains available after page refresh a… | — | SQL Server/Azure SQL persistence | Relational tests; live persistence after restart | VERIFIED (CI + live) |
 | `AC-009` | Important validation, authentication, authorization, and business‑rule failures produce control… | — | Controlled refusals + generic 500 | HardeningHttpTests.UnexpectedFault_ReturnsGeneric500WithoutTechnicalDetails; refusal tests | VERIFIED (CI) |
 | `AC-010` | Automated tests cover a representative set of critical business behaviors, including at least r… | — | `tests/CampusEvents.Tests` | Full suite in CI (see Evidence) | VERIFIED (CI) |
-| `AC-011` | The application satisfies the required security, usability, accessibility, reliability, and com… | — | Security/usability/accessibility/reliability/compatibility controls | Automated security/reliability tests + manual checks | MANUAL — see below |
-| `AC-012` | The application is deployed to an instructor‑approved environment and its required end‑to‑end w… | — | Azure App Service + Azure SQL, `cems-deploy-azure.yml` | Deploy run + live checks | PENDING LIVE CHECK |
+| `AC-011` | The application satisfies the required security, usability, accessibility, reliability, and com… | — | Security/usability/accessibility/reliability/compatibility controls | Automated security/reliability tests + manual checks | VERIFIED (security/reliability automated) · accessibility/compatibility per NFR rows above |
+| `AC-012` | The application is deployed to an instructor‑approved environment and its required end‑to‑end w… | — | Azure App Service + Azure SQL, `cems-deploy-azure.yml` | Deploy run + live checks | VERIFIED (live) |
 | `AC-013` | The repository includes concise setup documentation describing prerequisites, configuration, da… | — | `README.md` | README review | IMPLEMENTED |
 
 ## Use case coverage
@@ -156,15 +156,20 @@ Status legend: **VERIFIED (CI)** automated evidence passed · **VERIFIED (live)*
 
 ## Live and manual evidence
 
-| Scenario (deployed URL) | Expected result | Observed | Date |
+| Scenario (deployed URL https://cems-elian-705bc.azurewebsites.net) | Expected result | Observed | Date |
 | --- | --- | --- | --- |
-| CD run: CI → deploy → smoke test | All jobs green; `/Events` HTTP 200 over HTTPS | Pending | |
-| UC-001 public catalog | Published upcoming Events, search, Category filter, 10/25/50 paging | Pending | |
-| UC-002 account | Register, login, logout; generic invalid-login message | Pending | |
-| UC-005 Organizer lifecycle | Create Draft → Edit → Publish → Cancel; Draft delete | Pending | |
-| UC-003/UC-004 Participant | Register, duplicate refused, My Registrations, cancel | Pending | |
-| UC-006 roster | Owner sees roster; foreign Organizer gets 404 for non-published foreign Event | Pending | |
-| UC-007/UC-008 Administrator | Grant Organizer, create Category, cancel another owner's Event (owner kept) | Pending | |
-| Persistence (AC-008) | Data remains after refresh and App Service restart | Pending | |
-| NFR-COM-001/002, NFR-ACC | Chrome + Firefox; laptop + mobile width; keyboard navigation | Pending | |
-| NFR-PER-001 | Browse/Details respond in ≈2 s (warm instance) | Pending | |
+| CI triggered by button (`workflow_dispatch`) | Build + 99 SQL Server tests pass; Release ZIP + SHA-256 | CEMS CI #3 Success, 99/99, digest above | 2026-12-11 |
+| CD on push to `main`: CI → checksum → OIDC → deploy → smoke test | Both jobs green; `/Events` HTTP 200 | CEMS Azure Deploy #2 Success | 2026-12-11 |
+| Clean clone: restore / build / test | Build succeeded; 99/99 tests | Passed (local LocalDB) | 2026-12-11 |
+| UC-001 public catalog | Published upcoming Events, search, Category filter, 10/25/50 paging, Details | Passed | 2026-12-11 |
+| UC-002 account | Protected page redirects to Login; register, login, logout; generic invalid-login message | Passed | 2026-12-11 |
+| UC-003 register | Registration confirmed; remaining capacity decreases | Passed | 2026-12-11 |
+| UC-004 my registrations | List; cancel; capacity released | Passed | 2026-12-11 |
+| UC-005 Organizer lifecycle | Owned list; Draft create → Edit → Publish → Cancel; Draft delete | Passed | 2026-12-11 |
+| UC-006 roster | Owner sees registrations, current count, remaining capacity | Passed | 2026-12-11 |
+| UC-007 Administrator access/categories | Grant/remove Organizer; Category create/edit/delete | Passed | 2026-12-11 |
+| UC-008 Administrator oversight | Cross-owner list, page size, cancel another owner's Published Event (owner kept) | Passed | 2026-12-11 |
+| Duplicate registration (code walkthrough) | Refused; count unchanged; roster shows one row | Passed | 2026-12-11 |
+| Foreign Organizer, non-published Event | `/Events/Details/{id}` and `/Events/Edit/{id}` → 404 Event Not Found, no details disclosed | Passed | 2026-12-11 |
+| Persistence (AC-008) | Accounts/roles/Events survive App Service restart | Passed (data present after bootstrap restart) | 2026-12-09 |
+| Production role bootstrap | Pre-registered accounts receive Administrator/Organizer after restart; no passwords in config | Passed | 2026-12-09 |

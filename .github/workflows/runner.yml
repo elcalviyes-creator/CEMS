@@ -34,12 +34,35 @@ jobs:
           echo "migration=$(grep '^MIGRATION=' runner/job.txt | cut -d= -f2 | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
           echo "filter=$(grep '^FILTER=' runner/job.txt | cut -d= -f2- )" >> "$GITHUB_OUTPUT"
           echo "script=$(grep '^SCRIPT=' runner/job.txt | cut -d= -f2 | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+          echo "update=$(grep '^UPDATE=' runner/job.txt | cut -d= -f2 | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.job.outputs.target }}
           path: app
       - uses: actions/setup-dotnet@v4
         with: { dotnet-version: 10.0.x }
+      - name: Update vulnerable packages
+        if: steps.job.outputs.update == '1'
+        working-directory: app
+        run: |
+          dotnet --version
+          dotnet restore CampusEvents.slnx >/dev/null
+          echo "=====BEFORE"; dotnet list CampusEvents.slnx package --vulnerable --include-transitive 2>&1 | grep -E '>|Project' || true
+          for n in Microsoft.AspNetCore.Identity.EntityFrameworkCore Microsoft.Extensions.Identity.Core Microsoft.Extensions.Identity.Stores System.Security.Cryptography.Pkcs Microsoft.EntityFrameworkCore.SqlServer Microsoft.EntityFrameworkCore.Design Microsoft.AspNetCore.Mvc.Testing; do
+            echo "=====SEARCH $n"; dotnet package search $n --exact-match --format json 2>/dev/null | python3 -c "import sys,json; d=json.load(sys.stdin); v=[p['version'] for r in d.get('searchResult',[]) for p in r.get('packages',[])]; print(v[-6:])" || true
+          done
+          for proj in src/CampusEvents/CampusEvents.csproj tests/CampusEvents.Tests/CampusEvents.Tests.csproj; do
+            echo "=====UPDATE $proj"; dotnet package update --vulnerable --project $proj 2>&1 | tail -15 || true
+          done
+          dotnet restore CampusEvents.slnx >/dev/null
+          echo "=====AFTER"; dotnet list CampusEvents.slnx package --vulnerable --include-transitive 2>&1 | grep -E '>|Project|no vulnerable' || true
+          echo "=====DIFF"; git diff
+          if ! git diff --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Update vulnerable packages (dotnet package update --vulnerable)"
+            git push origin HEAD:${{ steps.job.outputs.target }}
+          fi
       - name: Generate migration
         if: steps.job.outputs.migration != ''
         working-directory: app
